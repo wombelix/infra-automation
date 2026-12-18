@@ -412,7 +412,7 @@ Condition:
    workflow. The GitHub docs describe it as the ref path of the reusable
    workflow. Source:
    <https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect>
-2. `git-repo-mgmt/modules/repos/locals.tf:296-303` notes a second `sub`
+2. `git-repo-mgmt/modules/repos/locals.tf:46-53` notes a second `sub`
    format with IDs for repos created or renamed since 2026-07-15. A rename
    of `git-repo-mgmt` changes its `sub`. The trust then fails closed until
    this template is updated.
