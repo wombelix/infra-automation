@@ -200,26 +200,6 @@ Resources:
             !Sub ${KMSStackName}-KMSKeyBackendEncryptionArn
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: false
-      ResourcePolicy:
-        PolicyDocument:
-          Version: '2012-10-17'
-          Statement:
-            - Sid: AllowOrganizationAccess
-              Effect: Allow
-              Principal: "*"
-              Action:
-                - dynamodb:DescribeTable
-                - dynamodb:GetItem
-                - dynamodb:PutItem
-                - dynamodb:DeleteItem
-              Resource: "*"
-              Condition:
-                StringEquals:
-                  aws:PrincipalOrgID: !Ref OrganizationId
-                ArnLike:
-                  aws:PrincipalArn:
-                    - !Sub "arn:${AWS::Partition}:iam::*:role/OpenTofuRemoteBackendAccessRole"
-                    - !Sub "arn:${AWS::Partition}:iam::*:role/GitHubOIDC-*-ResourceAccess"
       Tags:
         - Key: "Environment"
           Value: "Production"
