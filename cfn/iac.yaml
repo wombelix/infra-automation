@@ -163,9 +163,9 @@ Resources:
             Condition:
               Bool:
                 "aws:SecureTransport": "false"
-          # Organization-wide backend access for matching roles
-          # Path restrictions are enforced by the roles attached policies
-          - Sid: AllowOrganizationListBucket
+          # Lets backend roles of this account list the bucket
+          # State file access comes only from the role policies
+          - Sid: AllowBackendRolesListBucket
             Effect: Allow
             Principal: "*"
             Action:
@@ -175,24 +175,9 @@ Resources:
             Condition:
               StringEquals:
                 aws:PrincipalOrgID: !Ref OrganizationId
+                aws:PrincipalAccount: !Ref AWS::AccountId
               ArnLike:
                 aws:PrincipalArn:
-                  - !Sub "arn:${AWS::Partition}:iam::*:role/OpenTofuRemoteBackendAccessRole"
-                  - !Sub "arn:${AWS::Partition}:iam::*:role/GitHubOIDC-*-ResourceAccess"
-          - Sid: AllowOrganizationStateAccess
-            Effect: Allow
-            Principal: "*"
-            Action:
-              - s3:GetObject
-              - s3:PutObject
-            Resource:
-              - !Sub "${OpenTofuRemoteBackendBucket.Arn}/opentofu-states/*"
-            Condition:
-              StringEquals:
-                aws:PrincipalOrgID: !Ref OrganizationId
-              ArnLike:
-                aws:PrincipalArn:
-                  - !Sub "arn:${AWS::Partition}:iam::*:role/OpenTofuRemoteBackendAccessRole"
                   - !Sub "arn:${AWS::Partition}:iam::*:role/GitHubOIDC-*-ResourceAccess"
 
   # Temporary state file locking, doesn't contain critical data, also no PIT recovery necessary
