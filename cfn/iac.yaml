@@ -36,11 +36,6 @@ Parameters:
     Description: Name of the DynamoDB table for OpenTofu state locking
     AllowedPattern: '^[a-zA-Z0-9._-]+$'
     ConstraintDescription: Must be a valid DynamoDB table name (alphanumeric, hyphens, underscores, periods)
-  OpenTofuRemoteBackendRoleName:
-    Type: String
-    Description: Name of the IAM role for OpenTofu remote backend access
-    AllowedPattern: '^[a-zA-Z0-9+=,.@_-]+$'
-    ConstraintDescription: Must be a valid IAM role name (alphanumeric and +=,.@_- characters)
   GitRepoMgmtRoleName:
     Type: String
     Description: Name of the IAM role for git-repo-mgmt to create backend access roles
@@ -54,11 +49,6 @@ Parameters:
   AccountVendingRoleName:
     Type: String
     Description: Name of the account vending role in the management account
-    AllowedPattern: '^[a-zA-Z0-9+=,.@_-]+$'
-    ConstraintDescription: Must be a valid IAM role name (alphanumeric and +=,.@_- characters)
-  OpenTofuStateEncryptionRoleName:
-    Type: String
-    Description: Name of the IAM role for OpenTofu state encryption (KMS access)
     AllowedPattern: '^[a-zA-Z0-9+=,.@_-]+$'
     ConstraintDescription: Must be a valid IAM role name (alphanumeric and +=,.@_- characters)
   ReplicaRegion:
@@ -207,108 +197,6 @@ Resources:
           Value: "IAC-OpenTofu"
     DeletionPolicy: Delete
     UpdateReplacePolicy: Retain
-
-  OpenTofuRemoteBackendRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Ref OpenTofuRemoteBackendRoleName
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Federated: !GetAtt GitHubOIDCProvider.Arn
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals:
-                token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: repo:wombelix/infra-automation:ref:refs/heads/main
-          - Effect: Allow
-            Principal:
-              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
-            Action: sts:AssumeRole
-            Condition:
-              ArnLike:
-                aws:PrincipalArn: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AdministratorAccess_*"
-
-  OpenTofuRemoteBackendRolePolicy:
-    Type: AWS::IAM::RolePolicy
-    Properties:
-      RoleName: !Ref OpenTofuRemoteBackendRole
-      PolicyName: OpenTofuRemoteBackendPolicy
-      PolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Action: 's3:ListBucket'
-            Resource:
-              - !GetAtt OpenTofuRemoteBackendBucket.Arn
-          - Effect: Allow
-            Action:
-              - s3:GetObject
-              - s3:PutObject
-            Resource:
-              - !Sub "${OpenTofuRemoteBackendBucket.Arn}/opentofu-states/*"
-          - Effect: Allow
-            Action:
-              - dynamodb:DescribeTable
-              - dynamodb:GetItem
-              - dynamodb:PutItem
-              - dynamodb:DeleteItem
-            Resource:
-              - !GetAtt OpenTofuRemoteBackendDDB.Arn
-          - Effect: Allow
-            Action:
-              - kms:Decrypt
-              - kms:DescribeKey
-              - kms:Encrypt
-              - kms:GenerateDataKey*
-              - kms:ReEncrypt*
-            Resource:
-              - Fn::ImportValue:
-                  !Sub ${KMSStackName}-KMSKeyBackendEncryptionArn
-
-  OpenTofuStateEncryptionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Ref OpenTofuStateEncryptionRoleName
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Federated: !GetAtt GitHubOIDCProvider.Arn
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals:
-                token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: repo:wombelix/infra-automation:ref:refs/heads/main
-          - Effect: Allow
-            Principal:
-              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
-            Action: sts:AssumeRole
-            Condition:
-              ArnLike:
-                aws:PrincipalArn: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AdministratorAccess_*"
-
-  OpenTofuStateEncryptionRolePolicy:
-    Type: AWS::IAM::RolePolicy
-    Properties:
-      RoleName: !Ref OpenTofuStateEncryptionRole
-      PolicyName: OpenTofuStateEncryptionPolicy
-      PolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Action:
-              - kms:Decrypt
-              - kms:DescribeKey
-              - kms:Encrypt
-              - kms:GenerateDataKey*
-              - kms:ReEncrypt*
-            Resource:
-              - Fn::ImportValue:
-                  !Sub ${KMSStackName}-KMSKeyBackendEncryptionArn
 
   # Permission boundary for roles created by git-repo-mgmt
   # Roles created with this boundary can ONLY access OpenTofu backend resources
@@ -658,18 +546,6 @@ Outputs:
     Value: !GetAtt GitHubOIDCProvider.Arn
     Export:
       Name: !Sub ${AWS::StackName}-GitHubOIDCProviderArn
-
-  OpenTofuRemoteBackendRoleArn:
-    Description: ARN of the OpenTofu Remote Backend Role
-    Value: !GetAtt OpenTofuRemoteBackendRole.Arn
-    Export:
-      Name: !Sub ${AWS::StackName}-OpenTofuRemoteBackendRoleArn
-
-  OpenTofuStateEncryptionRoleArn:
-    Description: ARN of the OpenTofu State Encryption Role (KMS access)
-    Value: !GetAtt OpenTofuStateEncryptionRole.Arn
-    Export:
-      Name: !Sub ${AWS::StackName}-OpenTofuStateEncryptionRoleArn
 
   GitRepoMgmtRoleArn:
     Description: ARN of the GitRepoMgmt Role for creating backend access roles
