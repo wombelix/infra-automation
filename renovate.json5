@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 Dominik Wombacher <dominik@wombacher.cc>
+//
+// SPDX-License-Identifier: CC0-1.0
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  // No automerge: a push to main deploys to AWS
+  extends: [
+    'config:recommended',
+    ':enablePreCommit',
+    'helpers:pinGitHubActionDigests',
+  ],
+  packageRules: [
+    {
+      // One pull request for all hook updates, they edit one file
+      matchManagers: ['pre-commit'],
+      groupName: 'pre-commit hooks',
+    },
+  ],
+}
