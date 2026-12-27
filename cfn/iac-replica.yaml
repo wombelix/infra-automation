@@ -100,9 +100,6 @@ Resources:
             Transitions:
               - TransitionInDays: 7
                 StorageClass: INTELLIGENT_TIERING
-            NoncurrentVersionTransitions:
-              - TransitionInDays: 1
-                StorageClass: GLACIER
       Tags:
         - Key: "Environment"
           Value: "Production"
